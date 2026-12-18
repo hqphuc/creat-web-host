@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML Instant Publisher - Chia sẻ file HTML tức thì</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Load Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Hiệu ứng kéo thả mượt mà */
+        .drop-zone-active {
+            border-color: #3b82f6 !important;
+            background-color: #eff6ff !important;
+            transform: scale(1.01);
+        }
+        /* Ẩn thanh cuộn cho iframe khi cần */
+        #viewer-iframe {
+            width: 100%;
+            height: 100vh;
+            border: none;
+            display: block;
+            background: #ffffff;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col">
+
+    <!-- GIAO DIỆN CHÍNH (UPLOAD & TẠO LINK) -->
+    <div id="app-container" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-xl bg-white rounded-2xl shadow-xl border border-slate-200/80 p-6 sm:p-8 transition-all">
+            
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 mb-4 shadow-sm">
+                    <i data-lucide="globe" class="w-7 h-7"></i>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">HTML Instant Publisher</h1>
+                <p class="text-slate-500 mt-2 text-sm sm:text-base">
+                    Tải lên file <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-mono text-xs">.html</code> của bạn để nhận ngay đường link xem trực tuyến. Hoàn toàn miễn phí và không cần server.
+                </p>
+            </div>
+
+            <!-- Khu vực Kéo thả / Chọn file -->
+            <div id="drop-zone" class="relative border-2 border-dashed border-slate-300 rounded-xl p-8 sm:p-10 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50/40 transition-all duration-200 group">
+                <input type="file" id="file-input" accept=".html,.htm" class="hidden">
+                
+                <div class="flex flex-col items-center justify-center space-y-3">
+                    <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-500 group-hover:bg-blue-100 group-hover:text-blue-600 flex items-center justify-center transition-colors">
+                        <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <p class="text-base font-semibold text-slate-700 group-hover:text-blue-700 transition-colors">
+                            Nhấn để chọn file HTML hoặc kéo thả vào đây
+                        </p>
+                        <p class="text-xs text-slate-400 mt-1">Hỗ trợ file .html, .htm (Tối ưu nhất cho file dưới 50KB)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thông báo lỗi / cảnh báo -->
+            <div id="error-box" class="hidden mt-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm flex items-start gap-2.5">
+                <i data-lucide="alert-circle" class="w-4 h-4 mt-0.5 shrink-0"></i>
+                <span id="error-message"></span>
+            </div>
+
+            <!-- Khu vực hiển thị kết quả Link sau khi upload -->
+            <div id="result-box" class="hidden mt-6 pt-6 border-t border-slate-100 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-emerald-600 font-semibold text-sm">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>Đã tạo link thành công!</span>
+                    </div>
+                    <span id="file-name-badge" class="text-xs font-mono bg-slate-100 text-slate-600 px-2 py-1 rounded truncate max-w-[180px]"></span>
+                </div>
+
+                <!-- Input chứa link -->
+                <div class="flex items-center gap-2">
+                    <input type="text" id="share-link-input" readonly 
+                        class="flex-1 bg-slate-50 border border-slate-300 text-slate-700 text-xs sm:text-sm rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono truncate">
+                    
+                    <button id="copy-btn" class="shrink-0 inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-all">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        <span id="copy-text">Sao chép</span>
+                    </button>
+                </div>
+
+                <!-- Các nút hành động -->
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <button id="open-tab-btn" class="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-all shadow-sm">
+                        <i data-lucide="external-link" class="w-4 h-4"></i>
+                        <span>Mở trang web</span>
+                    </button>
+                    <button id="reset-btn" class="inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-sm font-medium px-4 py-2.5 rounded-lg transition-all">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>Tải file khác</span>
+                    </button>
+                </div>
+
+                <p class="text-[11px] text-slate-400 text-center leading-relaxed">
+                    💡 Mẹo: Toàn bộ nội dung HTML đã được mã hóa an toàn ngay trong đường link. Bạn có thể gửi link này cho bất kỳ ai mở trên trình duyệt!
+                </p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-6 text-center text-xs text-slate-400">
+            Hoạt động hoàn toàn phía trình duyệt (Client-side) • Sẵn sàng cho GitHub Pages
+        </footer>
+    </div>
+
+    <!-- GIAO DIỆN HIỂN THỊ TRANG WEB KHI NGƯỜI KHÁC MỞ LINK -->
+    <div id="viewer-container" class="hidden fixed inset-0 w-full h-full bg-white z-50">
+        <!-- Nút quay lại nhỏ ở góc để người dùng tạo trang mới nếu muốn -->
+        <a href="?" id="back-to-home-btn" title="Tạo trang web HTML mới"
+           class="fixed bottom-4 right-4 z-50 inline-flex items-center gap-1.5 bg-slate-900/80 hover:bg-slate-900 text-white text-xs font-medium px-3 py-2 rounded-full shadow-lg backdrop-blur-sm transition-all opacity-60 hover:opacity-100">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Tạo trang mới</span>
+        </a>
+        <iframe id="viewer-iframe" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"></iframe>
+    </div>
+
+    <script>
+        // Khởi tạo icons
+        lucide.createIcons();
+
+        // Các phần tử DOM
+        const appContainer = document.getElementById('app-container');
+        const viewerContainer = document.getElementById('viewer-container');
+        const viewerIframe = document.getElementById('viewer-iframe');
+        const backToHomeBtn = document.getElementById('back-to-home-btn');
+
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const errorBox = document.getElementById('error-box');
+        const errorMessage = document.getElementById('error-message');
+        const resultBox = document.getElementById('result-box');
+        const fileNameBadge = document.getElementById('file-name-badge');
+        const shareLinkInput = document.getElementById('share-link-input');
+        const copyBtn = document.getElementById('copy-btn');
+        const copyText = document.getElementById('copy-text');
+        const openTabBtn = document.getElementById('open-tab-btn');
+        const resetBtn = document.getElementById('reset-btn');
+
+        let currentGeneratedUrl = '';
+
+        // Hàm mã hóa chuỗi UTF-8 (hỗ trợ tiếng Việt có dấu) sang Base64 an toàn cho URL
+        function encodeUTF8ToBase64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            for (let i = 0; i < bytes.byteLength; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary);
+        }
+
+        // Hàm giải mã Base64 sang chuỗi UTF-8
+        function decodeBase64ToUTF8(base64) {
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new TextDecoder().decode(bytes);
+        }
+
+        // Kiểm tra khi tải trang: Nếu URL có chứa mã HTML (#html=...), hiển thị ngay trang web đó
+        function checkUrlHash() {
+            const hash = window.location.hash;
+            if (hash && hash.startsWith('#html=')) {
+                try {
+                    const encodedData = hash.substring(6); // Cắt bỏ '#html='
+                    const htmlContent = decodeBase64ToUTF8(encodedData);
+
+                    // Chuyển sang chế độ xem web
+                    appContainer.classList.add('hidden');
+                    viewerContainer.classList.remove('hidden');
+
+                    // Đưa nội dung vào iframe bằng srcdoc
+                    viewerIframe.srcdoc = htmlContent;
+
+                    // Cập nhật link nút "Tạo trang mới" về URL gốc (bỏ hash)
+                    backToHomeBtn.href = window.location.href.split('#')[0];
+                    return true;
+                } catch (err) {
+                    console.error('Lỗi giải mã HTML từ link:', err);
+                    showError('Đường link này không hợp lệ hoặc đã bị cắt xén.');
+                }
+            }
+            return false;
+        }
+
+        // Hiển thị thông báo lỗi
+        function showError(msg) {
+            errorMessage.textContent = msg;
+            errorBox.classList.remove('hidden');
+        }
+
+        // Ẩn thông báo lỗi
+        function hideError() {
+            errorBox.classList.add('hidden');
+        }
+
+        // Xử lý file HTML được tải lên
+        function handleFile(file) {
+            hideError();
+
+            if (!file) return;
+
+            // Kiểm tra định dạng file
+            const fileName = file.name.toLowerCase();
+            if (!fileName.endsWith('.html') && !fileName.endsWith('.htm')) {
+                showError('Vui lòng chỉ chọn file có định dạng .html hoặc .htm.');
+                return;
+            }
+
+            // Cảnh báo nhẹ nếu file quá lớn (> 200KB có thể làm link quá dài với một số ứng dụng chat)
+            if (file.size > 200 * 1024) {
+                showError('Lưu ý: File của bạn khá lớn (>200KB). Đường link tạo ra sẽ rất dài và một số nền tảng nhắn tin có thể cắt bớt link.');
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const htmlContent = e.target.result;
+                    const base64Html = encodeUTF8ToBase64(htmlContent);
+                    
+                    // Tạo URL đầy đủ dựa trên địa chỉ hiện tại (chạy tốt trên GitHub Pages & localhost)
+                    const baseUrl = window.location.href.split('#')[0];
+                    currentGeneratedUrl = `${baseUrl}#html=${base64Html}`;
+
+                    // Hiển thị kết quả
+                    fileNameBadge.textContent = file.name;
+                    shareLinkInput.value = currentGeneratedUrl;
+                    resultBox.classList.remove('hidden');
+                } catch (err) {
+                    console.error(err);
+                    showError('Không thể xử lý file này. Vui lòng thử lại.');
+                }
+            };
+            reader.onerror = function() {
+                showError('Đã xảy ra lỗi khi đọc file.');
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        // Sự kiện click vào vùng chọn file
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        // Sự kiện khi chọn file từ hộp thoại
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        // Sự kiện kéo thả (Drag & Drop)
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.add('drop-zone-active');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.remove('drop-zone-active');
+            });
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        // Sự kiện sao chép link (tương thích mọi môi trường kể cả iframe)
+        copyBtn.addEventListener('click', () => {
+            if (!currentGeneratedUrl) return;
+            shareLinkInput.select();
+            shareLinkInput.setSelectionRange(0, 999999);
+            
+            try {
+                document.execCommand('copy');
+                copyText.textContent = 'Đã chép!';
+                copyBtn.classList.replace('bg-slate-900', 'bg-emerald-600');
+                copyBtn.classList.replace('hover:bg-slate-800', 'hover:bg-emerald-700');
+                
+                setTimeout(() => {
+                    copyText.textContent = 'Sao chép';
+                    copyBtn.classList.replace('bg-emerald-600', 'bg-slate-900');
+                    copyBtn.classList.replace('hover:bg-emerald-700', 'hover:bg-slate-800');
+                }, 2000);
+            } catch (err) {
+                showError('Không thể tự động sao chép, vui lòng bôi đen và nhấn Ctrl+C.');
+            }
+        });
+
+        // Sự kiện mở trang web trong tab mới
+        openTabBtn.addEventListener('click', () => {
+            if (currentGeneratedUrl) {
+                window.open(currentGeneratedUrl, '_blank');
+            }
+        });
+
+        // Sự kiện tải file khác
+        resetBtn.addEventListener('click', () => {
+            fileInput.value = '';
+            currentGeneratedUrl = '';
+            resultBox.classList.add('hidden');
+            hideError();
+        });
+
+        // Theo dõi nếu người dùng đổi hash trên thanh địa chỉ
+        window.addEventListener('hashchange', () => {
+            if (!checkUrlHash()) {
+                viewerContainer.classList.add('hidden');
+                appContainer.classList.remove('hidden');
+            }
+        });
+
+        // Chạy kiểm tra ngay khi mở trang
+        checkUrlHash();
+    </script>
+</body>
+</html>
